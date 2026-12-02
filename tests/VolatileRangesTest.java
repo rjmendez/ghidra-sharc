@@ -1,5 +1,5 @@
 //@category Test
-import java.util.Collections;
+import java.util.Arrays;
 
 import ghidra.app.script.GhidraScript;
 import ghidra.app.util.opinion.SharcPlusMmrDefaultsInstaller;
@@ -99,8 +99,10 @@ public class VolatileRangesTest extends GhidraScript {
 			memory.createUninitializedBlock("fixture_unrelated_edit", unrelatedEditAddress, 4, false);
 			boolean rejected = false;
 			try {
-				SharcPlusMmrDefaultsInstaller.install(currentProgram, Collections.singletonList(
-					new SharcPlusMmrDefaultsInstaller.Range("MMR_TEST", 0x31141000L,
+				SharcPlusMmrDefaultsInstaller.install(currentProgram, Arrays.asList(
+					new SharcPlusMmrDefaultsInstaller.Range("MMR_TEST_FIRST", 0x30042100L,
+						firstMmr, firstMmr.add(3), 4, "fixture citation"),
+					new SharcPlusMmrDefaultsInstaller.Range("MMR_TEST_LAST", 0x31141000L,
 						lastMmr, lastMmr.add(3), 4, "fixture citation")));
 			}
 			catch (IllegalArgumentException ex) {
