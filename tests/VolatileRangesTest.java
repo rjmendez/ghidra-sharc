@@ -1,5 +1,8 @@
 //@category Test
+import java.util.Collections;
+
 import ghidra.app.script.GhidraScript;
+import ghidra.app.util.opinion.SharcPlusMmrDefaultsInstaller;
 import ghidra.program.model.address.Address;
 import ghidra.program.model.address.AddressSpace;
 import ghidra.program.model.mem.Memory;
@@ -85,19 +88,35 @@ public class VolatileRangesTest extends GhidraScript {
 		Address firstMmr = dm.getAddress(0x30042100L / 4, true);
 		Address scb1 = dm.getAddress(0x30200020L / 4, true);
 		Address lastMmr = dm.getAddress(0x31141000L / 4, true);
+		Address unrelatedEditAddress = dm.getAddress(0x220000, true);
 		check(memory.getBlock(firstMmr) == null, "ADSP-2156x defaults must be opt-in");
+		check(memory.getBlock(unrelatedEditAddress) == null, "outer transaction fixture is already mapped");
 		MemoryBlock collision = memory.createUninitializedBlock(
 			"fixture_mmr_collision", lastMmr, 4, false);
-		boolean rejected = false;
+		int outerTransaction = currentProgram.startTransaction("preserve unrelated edit");
+		boolean commitOuter = false;
 		try {
-			runScript("SharcPlusMmrDefaults.java", new String[] { "ADSP-2156x" });
+			memory.createUninitializedBlock("fixture_unrelated_edit", unrelatedEditAddress, 4, false);
+			boolean rejected = false;
+			try {
+				SharcPlusMmrDefaultsInstaller.install(currentProgram, Collections.singletonList(
+					new SharcPlusMmrDefaultsInstaller.Range("MMR_TEST", 0x31141000L,
+						lastMmr, lastMmr.add(3), 4, "fixture citation")));
+			}
+			catch (IllegalArgumentException ex) {
+				check(ex.getMessage().contains("intersects existing memory"),
+					"unexpected MMR collision error: " + ex);
+				rejected = true;
+			}
+			check(rejected, "MMR defaults must reject a pre-existing mapped range");
+			commitOuter = true;
 		}
-		catch (IllegalArgumentException ex) {
-			check(ex.getMessage().contains("intersects existing memory"),
-				"unexpected MMR collision error: " + ex);
-			rejected = true;
+		finally {
+			currentProgram.endTransaction(outerTransaction, commitOuter);
 		}
-		check(rejected, "MMR defaults must reject a pre-existing mapped range");
+		MemoryBlock preservedEdit = memory.getBlock(unrelatedEditAddress);
+		check(preservedEdit != null && preservedEdit.getName().equals("fixture_unrelated_edit"),
+			"collision must preserve unrelated edits in an enclosing transaction");
 		check(memory.getBlock(firstMmr) == null, "collision must not partially install defaults");
 		memory.removeBlock(collision, monitor);
 

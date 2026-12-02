@@ -3,10 +3,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 import ghidra.app.script.GhidraScript;
+import ghidra.app.util.opinion.SharcPlusMmrDefaultsInstaller;
 import ghidra.program.model.address.Address;
 import ghidra.program.model.address.AddressSpace;
 import ghidra.program.model.mem.Memory;
-import ghidra.program.model.mem.MemoryBlock;
 
 public class SharcPlusMmrDefaults extends GhidraScript {
 	private static final String SOURCE =
@@ -24,20 +24,6 @@ public class SharcPlusMmrDefaults extends GhidraScript {
 			this.firstByte = firstByte;
 			this.lastByte = lastByte;
 			this.citation = citation;
-		}
-	}
-
-	private static class PlannedRange {
-		private final MmrRange source;
-		private final Address start;
-		private final Address end;
-		private final long size;
-
-		PlannedRange(MmrRange source, Address start, Address end, long size) {
-			this.source = source;
-			this.start = start;
-			this.end = end;
-			this.size = size;
 		}
 	}
 
@@ -242,7 +228,7 @@ public class SharcPlusMmrDefaults extends GhidraScript {
 
 		AddressSpace dm = currentProgram.getAddressFactory().getAddressSpace("dm");
 		Memory memory = currentProgram.getMemory();
-		List<PlannedRange> planned = new ArrayList<>();
+		List<SharcPlusMmrDefaultsInstaller.Range> planned = new ArrayList<>();
 		long previousEnd = -1;
 		for (MmrRange range : DEFAULT_RANGES) {
 			if ((range.firstByte & 3) != 0 || (range.lastByte & 3) != 3 ||
@@ -255,34 +241,12 @@ public class SharcPlusMmrDefaults extends GhidraScript {
 			}
 			Address start = dm.getAddress(range.firstByte / 4, true);
 			Address end = dm.getAddress(range.lastByte / 4, true).add(3);
-			planned.add(new PlannedRange(range, start, end, size));
+			planned.add(new SharcPlusMmrDefaultsInstaller.Range(
+				range.name, range.firstByte, start, end, size, SOURCE + range.citation));
 			previousEnd = range.lastByte;
 		}
 
-		int transaction = currentProgram.startTransaction("Install ADSP-2156x MMR defaults");
-		boolean committed = false;
-		try {
-			for (PlannedRange range : planned) {
-				if (memory.intersects(range.start, range.end)) {
-					throw new IllegalArgumentException("MMR default " + range.source.name +
-						" intersects existing memory; no defaults were installed. Source: " +
-						SOURCE + range.source.citation);
-				}
-			}
-			for (PlannedRange range : planned) {
-				MemoryBlock block = memory.createUninitializedBlock(
-					range.source.name + "_" + Long.toHexString(range.source.firstByte / 4),
-					range.start, range.size, false);
-				block.setRead(true);
-				block.setWrite(true);
-				block.setVolatile(true);
-				block.setComment(SOURCE + range.source.citation);
-			}
-			committed = true;
-		}
-		finally {
-			currentProgram.endTransaction(transaction, committed);
-		}
+		SharcPlusMmrDefaultsInstaller.install(currentProgram, planned);
 		println("Installed " + DEFAULT_RANGES.length +
 			" ADSP-2156x volatile MMR ranges; each block comment contains its HRM citation.");
 	}
