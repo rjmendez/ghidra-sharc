@@ -77,6 +77,19 @@ headless Ghidra; neither touches your own Ghidra settings (see `tools/env.sh`).
   CLIP, SCALB, MANT, LOGB, RECIPS, RSQRTS, COPYSIGN, register-count FEXT/FDEP,
   MR accumulator operations and saturation are user operations.
 
+### User-supplied SHARC+ volatile ranges
+
+The SHARC+ loader does not know the system peripheral map. To add an
+unmapped range, run `SharcVolatileRange.java` from Ghidra's Script Manager
+and supply the address unit and inclusive endpoints. Choose `byte` for
+global byte addresses (the first address must be divisible by four and the
+last must end a word), or `word` for normal-word addresses in `dm`.
+The script creates an uninitialized, readable and writable volatile block;
+it rejects overlaps with existing memory rather than changing existing data.
+It installs no device-specific default ranges. Existing mapped blocks must be
+handled separately in the Memory Map. Reopen the decompiler after changing
+memory properties.
+
 ## Hardware loops
 
 `DO <end> UNTIL <term>` marks its loop's last instruction with context

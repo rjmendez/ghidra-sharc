@@ -47,7 +47,7 @@ failed=0
 for c in "${CASES[@]}"; do
   dir="$ROOT/tests/cases/$c"
   [ -f "$dir/case.conf" ] || die "no case $c"
-  LANGUAGE= CSPEC=default LOADER=BinaryLoader BASE= RANGES= ANALYZE= OPTIONS=
+  LANGUAGE= CSPEC=default LOADER=BinaryLoader BASE= RANGES= ANALYZE= OPTIONS= EXTRA_TEST=
   # shellcheck disable=SC1091
   . "$dir/case.conf"
   image="$WORK/$c.bin"
@@ -58,10 +58,16 @@ for c in "${CASES[@]}"; do
   LOG="$WORK/smoke-$c.log"; : >"$LOG"
 
   export SMOKE_ANALYZE="$ANALYZE" SMOKE_OPTIONS="$OPTIONS"
+  extra=()
+  [ -n "$EXTRA_TEST" ] && extra=(-postScript "$EXTRA_TEST")
   run "$GHIDRA/support/analyzeHeadless" "$PROJECT" smoke \
     -import "$image" "${args[@]}" -processor "$LANGUAGE" -cspec "$CSPEC" \
-    -noanalysis -scriptPath "$ROOT/tests" -postScript SmokeTest.java "$PREFIX" $RANGES \
+    -noanalysis -scriptPath "$ROOT/tests;$ROOT/ghidra_scripts" -postScript SmokeTest.java "$PREFIX" $RANGES "${extra[@]}" \
     -deleteProject
+  if [ -n "$EXTRA_TEST" ] && ! grep -Fq 'VOLATILE_TEST: PASS' "$LOG"; then
+    note "$c: $EXTRA_TEST FAILED (see $LOG)"
+    failed=1
+  fi
   actual="$WORK/$c.txt"
   sed -n 's/.*SmokeTest.java> \(SMOKE .*\) (GhidraScript).*/\1/p' "$LOG" >"$actual"
   [ -s "$actual" ] || die "$c: SmokeTest printed nothing (see $LOG)"
