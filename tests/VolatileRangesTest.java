@@ -37,8 +37,15 @@ public class VolatileRangesTest extends GhidraScript {
 		check(b != null && b.isVolatile() && b.isRead() && b.isWrite(), "byte range attributes");
 		check(b.getStart().equals(byteStart), "byte start must be divided by four");
 		check(b.getEnd().equals(byteStart.add(15)), "byte range inclusive end");
+		check(b.getEnd().equals(dm.getAddress(0x100003, true).add(3)),
+			"byte range ends at the last byte of the fourth word");
 		check(currentProgram.getMemory().getBlock(byteStart.subtract(1)) == null, "before byte range");
 		check(currentProgram.getMemory().getBlock(byteStart.add(16)) == null, "after byte range");
+		mark("byte", "0x400010", "0x400013");
+		MemoryBlock adjacent = currentProgram.getMemory().getBlock(dm.getAddress(0x100004, true));
+		check(adjacent != null && adjacent.isVolatile(), "adjacent word must be accepted");
+		check(adjacent.getEnd().equals(dm.getAddress(0x100004, true).add(3)),
+			"adjacent range contains exactly one word");
 
 		Address wordStart = dm.getAddress(0x200000, true);
 		mark("word", "0x200000", "0x200002");
@@ -46,6 +53,12 @@ public class VolatileRangesTest extends GhidraScript {
 		check(w != null && w.isVolatile(), "word range volatile");
 		check(w.getStart().equals(wordStart) && w.getEnd().equals(wordStart.add(11)), "word endpoints");
 		check(currentProgram.getMemory().getBlock(wordStart.add(12)) == null, "after word range");
+
+		mark("word", "0x210001", "0x210001");
+		mark("word", "0x210000", "0x210000");
+		MemoryBlock before = currentProgram.getMemory().getBlock(dm.getAddress(0x210000, true));
+		check(before != null && before.isVolatile(), "word before existing block must be accepted");
+		check(before.getEnd().equals(dm.getAddress(0x210000, true).add(3)), "preceding word end");
 
 		expectRejected("byte", "0x400001", "0x40000f", "aligned");
 		expectRejected("byte", "0x500000", "0x50000e", "aligned");
