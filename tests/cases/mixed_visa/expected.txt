@@ -1,0 +1,11 @@
+SMOKE block sw sw:001d0000-sw:001d0008.1 init rwx
+SMOKE sw:001d0000 PAR R0 = DM(I0,M0),PM(I8,M8) = R2
+SMOKE sw:001d0002 MOVE R4 = 0x10203040
+SMOKE sw:001d0005 SCOMP R2 = R2 - R3
+SMOKE sw:001d0006 IDLE
+SMOKE analyzer SHARC Call Idiom
+SMOKE analyzer SHARC Code Sweep
+SMOKE analyzer SHARC Delay Slot
+SMOKE analyzer SHARC Function Pointer Arguments
+SMOKE analyzer SHARC Loop End
+SMOKE analyzer SHARC PCSTK Jump
