@@ -1,5 +1,5 @@
 # Synthetic instruction encodings, not copied from firmware.
 2020013c       # 32-bit VISA: R0 = DM(I0,M0), PM(I8,M8) = R2
-0f0410203040   # 48-bit ISA: R4 = 0x10203040
+0f0410203040   # 48-bit instruction in VISA context: R4 = 0x10203040
 c123           # 16-bit VISA: R2 = R2 - R3
 008000000000   # 48-bit IDLE
