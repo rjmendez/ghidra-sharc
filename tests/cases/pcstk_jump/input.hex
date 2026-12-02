@@ -1,0 +1,12 @@
+# Synthetic bytes built from the instruction encodings; not taken from any firmware.
+# 48-bit ISA instructions, most significant parcel first, loaded at sw:124000.
+703e32000000   # MOVE PCSTK = R0
+0a3e04000000   # RTS (DB): preceded by a PCSTK write, so a jump
+000000000000   # NOP (delay slot)
+000000000000   # NOP (delay slot)
+000000000000   # NOP
+0a3e04000000   # RTS (DB): no PCSTK write before it, so a return
+000000000000   # NOP (delay slot)
+000000000000   # NOP (delay slot)
+483f32000000   # MOVE PCSTK = PM(..) (type 3 load)
+0a3e00000000   # RTS: preceded by a PCSTK write, so a jump

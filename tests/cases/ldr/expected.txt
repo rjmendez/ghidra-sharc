@@ -10,3 +10,4 @@ SMOKE analyzer SHARC Code Sweep
 SMOKE analyzer SHARC Delay Slot
 SMOKE analyzer SHARC Function Pointer Arguments
 SMOKE analyzer SHARC Loop End
+SMOKE analyzer SHARC PCSTK Jump
