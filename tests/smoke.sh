@@ -47,7 +47,7 @@ failed=0
 for c in "${CASES[@]}"; do
   dir="$ROOT/tests/cases/$c"
   [ -f "$dir/case.conf" ] || die "no case $c"
-  LANGUAGE= CSPEC=default LOADER=BinaryLoader BASE= RANGES= ANALYZE= OPTIONS= EXTRA_TEST=
+  LANGUAGE= CSPEC=default LOADER=BinaryLoader BASE= RANGES= ANALYZE= OPTIONS= EXTRA_TEST= EXTRA_VERIFY=
   # shellcheck disable=SC1091
   . "$dir/case.conf"
   image="$WORK/$c.bin"
@@ -60,12 +60,17 @@ for c in "${CASES[@]}"; do
   export SMOKE_ANALYZE="$ANALYZE" SMOKE_OPTIONS="$OPTIONS"
   extra=()
   [ -n "$EXTRA_TEST" ] && extra=(-postScript "$EXTRA_TEST")
+  [ -n "$EXTRA_VERIFY" ] && extra+=(-postScript "$EXTRA_VERIFY")
   run "$GHIDRA/support/analyzeHeadless" "$PROJECT" smoke \
     -import "$image" "${args[@]}" -processor "$LANGUAGE" -cspec "$CSPEC" \
     -noanalysis -scriptPath "$ROOT/tests;$ROOT/ghidra_scripts" -postScript SmokeTest.java "$PREFIX" $RANGES "${extra[@]}" \
     -deleteProject
   if [ -n "$EXTRA_TEST" ] && ! grep -Fq 'VOLATILE_TEST: PASS' "$LOG"; then
     note "$c: $EXTRA_TEST FAILED (see $LOG)"
+    failed=1
+  fi
+  if [ -n "$EXTRA_VERIFY" ] && ! grep -Fq 'VOLATILE_POST_TEST: PASS' "$LOG"; then
+    note "$c: $EXTRA_VERIFY FAILED (see $LOG)"
     failed=1
   fi
   actual="$WORK/$c.txt"

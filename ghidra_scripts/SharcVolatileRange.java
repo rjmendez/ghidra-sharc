@@ -9,6 +9,9 @@ import ghidra.program.model.mem.Memory;
 import ghidra.program.model.mem.MemoryBlock;
 
 public class SharcVolatileRange extends GhidraScript {
+	private static final long SC5_L1_GLOBAL_START = 0x28000000L;
+	private static final long SC5_L1_GLOBAL_END = 0x30000000L;
+
 	private long number(String text) {
 		if (!text.matches("(?i)(0x[0-9a-f]+|[0-9]+)")) {
 			throw new IllegalArgumentException("address must be an unsigned integer");
@@ -51,6 +54,10 @@ public class SharcVolatileRange extends GhidraScript {
 		if ("byte".equals(unit)) {
 			if ((start & 3) != 0 || (end & 3) != 3) {
 				throw new IllegalArgumentException("byte range must be aligned to whole words");
+			}
+			if (start < SC5_L1_GLOBAL_END && end >= SC5_L1_GLOBAL_START) {
+				throw new IllegalArgumentException(
+					"byte ranges intersecting the SHARC+ L1 window must use normal-word addresses");
 			}
 			startWord = start / 4;
 			endWord = end / 4;

@@ -79,16 +79,27 @@ headless Ghidra; neither touches your own Ghidra settings (see `tools/env.sh`).
 
 ### User-supplied SHARC+ volatile ranges
 
-The SHARC+ loader does not know the system peripheral map. To add an
-unmapped range, run `SharcVolatileRange.java` from Ghidra's Script Manager
-and supply the address unit and inclusive endpoints. Choose `byte` for
-global byte addresses (the first address must be divisible by four and the
-last must end a word), or `word` for normal-word addresses in `dm`.
-The script creates an uninitialized, readable and writable volatile block;
-it rejects overlaps with existing memory rather than changing existing data.
-It installs no device-specific default ranges. Existing mapped blocks must be
-handled separately in the Memory Map. Reopen the decompiler after changing
-memory properties.
+The SHARC+ loader does not infer a device-specific system peripheral map. For
+an unmapped custom range, run `SharcVolatileRange.java` from Ghidra's Script
+Manager and supply the address unit and inclusive endpoints. Choose `byte` for
+global byte addresses outside the SHARC+ L1 window (the first address must be
+divisible by four and the last must end a word), or `word` for normal-word
+addresses in `dm`, including addresses within the L1 window.
+The script creates an uninitialized, readable and writable volatile block and
+rejects overlaps with existing memory rather than changing existing data.
+
+For an ADSP-2156x device only, run `SharcPlusMmrDefaults.java` and confirm the
+profile (or pass the script argument `ADSP-2156x`). It creates the documented
+MMR ranges from the *ADSP-2156x SHARC+ Processor Hardware Reference*, Rev. 1.1,
+Appendix A, pp. 2311-2453. Each block comment records its register table and PDF
+page citation. This includes documented MMRs outside the `0x31xxxxxx` address
+band; sparse SCB register tables are split so gaps between listed registers
+remain unmapped. This profile is opt-in and must not be used as a universal
+SHARC+ map. It preflights every range and leaves all memory unchanged if any
+range overlaps existing memory; resolve such conflicts separately in the Memory
+Map. The source manual is available from
+[Analog Devices](https://www.analog.com/media/en/dsp-documentation/processor-manuals/adsp-2156x_hwr.pdf?isDownload=true).
+Reopen the decompiler after changing memory properties.
 
 ## Hardware loops
 
