@@ -120,6 +120,9 @@ after them.
   address in a delay slot (`DM(I7,M7) = PC`, or in VISA code the constant
   return address - 1).  The **SHARC Call Idiom** analyzer marks these jumps
   (direct and `JUMP (M13, Ix) (DB)`) as calls.
+* An `RTS` whose immediately preceding instruction writes `PCSTK` (e.g. `MOVE PCSTK = PM(M8,I12); RTS (DB)`)
+  is a computed jump, not a return.  The **SHARC PCSTK Jump** analyzer overrides its flow to
+  an indirect jump.  Writes further back or in a delay slot are not recognised.
 * The compiler spec gives the argument registers (R4, R8, R12), the result
   (R0), the callee-preserved set, and tracks the constant modifier registers
   (M5 = M13 = 0, M6 = M14 = 1, M7 = M15 = -1) at every function entry.

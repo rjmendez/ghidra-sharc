@@ -11,6 +11,7 @@ import java.util.List;
 import ghidra.app.cmd.disassemble.DisassembleCommand;
 import ghidra.app.script.GhidraScript;
 import ghidra.app.services.Analyzer;
+import ghidra.app.util.importer.MessageLog;
 import ghidra.program.model.address.*;
 import ghidra.program.model.listing.Instruction;
 import ghidra.program.model.mem.MemoryBlock;
@@ -60,6 +61,33 @@ public class SmokeTest extends GhidraScript {
 		}
 
 		List<Analyzer> analyzers = ClassSearcher.getInstances(Analyzer.class);
+
+		// SMOKE_ANALYZE names analyzers to run over the disassembled ranges; the flow type
+		// of every instruction that does not fall through is then printed.
+		String analyze = System.getenv("SMOKE_ANALYZE");
+		if (analyze != null && !analyze.isBlank()) {
+			AddressSet all = new AddressSet();
+			ranges.forEach(all::add);
+			int tx = currentProgram.startTransaction("smoke analyze");
+			try {
+				for (String name : analyze.split(",")) {
+					Analyzer a = analyzers.stream()
+							.filter(x -> x.getName().equals(name.trim()))
+							.findFirst()
+							.orElseThrow(() -> new IllegalArgumentException("no analyzer " + name));
+					a.added(currentProgram, all, monitor, new MessageLog());
+				}
+			}
+			finally {
+				currentProgram.endTransaction(tx, true);
+			}
+			for (Instruction insn : currentProgram.getListing().getInstructions(all, true)) {
+				if (!insn.getFlowType().isFallthrough()) {
+					println("SMOKE flow " + insn.getAddress() + " " + insn.getFlowType());
+				}
+			}
+		}
+
 		analyzers.stream()
 				.filter(a -> a.getClass().getSimpleName().toLowerCase().startsWith(prefix))
 				.filter(a -> a.canAnalyze(currentProgram))

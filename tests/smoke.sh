@@ -11,7 +11,9 @@
 #   case.conf     LANGUAGE, CSPEC (default "default"), LOADER (default
 #                 BinaryLoader), BASE (the load address, for BinaryLoader),
 #                 RANGES (start/end address pairs to disassemble; default:
-#                 every initialized executable block)
+#                 every initialized executable block), ANALYZE (comma-separated
+#                 analyzer names to run on the disassembly; the flow type of every
+#                 non-fall-through instruction is then printed as "SMOKE flow")
 #   expected.txt  the SMOKE lines SmokeTest.java prints
 #
 # --update rewrites expected.txt from the current output instead of comparing.
@@ -42,7 +44,7 @@ failed=0
 for c in "${CASES[@]}"; do
   dir="$ROOT/tests/cases/$c"
   [ -f "$dir/case.conf" ] || die "no case $c"
-  LANGUAGE= CSPEC=default LOADER=BinaryLoader BASE= RANGES=
+  LANGUAGE= CSPEC=default LOADER=BinaryLoader BASE= RANGES= ANALYZE=
   # shellcheck disable=SC1091
   . "$dir/case.conf"
   image="$WORK/$c.bin"
@@ -52,6 +54,7 @@ for c in "${CASES[@]}"; do
   [ -n "$BASE" ] && args+=(-loader-baseAddr "$BASE")
   LOG="$WORK/smoke-$c.log"; : >"$LOG"
 
+  export SMOKE_ANALYZE="$ANALYZE"
   run "$GHIDRA/support/analyzeHeadless" "$PROJECT" smoke \
     -import "$image" "${args[@]}" -processor "$LANGUAGE" -cspec "$CSPEC" \
     -noanalysis -scriptPath "$ROOT/tests" -postScript SmokeTest.java "$PREFIX" $RANGES \
