@@ -1,0 +1,14 @@
+# Synthetic bytes built from the instruction encodings; not taken from any firmware.
+# 48-bit ISA instructions, most significant parcel first, loaded at sw:124000.
+08bf00000000   # CALL (M8,I12)
+0a3e00000000   # RTS
+083f00000000   # JUMP (M8,I12), no targets supplied
+000000000000   # NOP
+000000000000   # NOP
+000000000000   # NOP
+000000000000   # NOP
+000000000000   # NOP
+000000000000   # NOP
+0a3e00000000   # RTS
+083f00000000   # JUMP (M8,I12), targets supplied
+000000000000   # NOP
