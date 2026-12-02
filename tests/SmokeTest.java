@@ -12,6 +12,10 @@ import ghidra.app.cmd.disassemble.DisassembleCommand;
 import ghidra.app.script.GhidraScript;
 import ghidra.app.services.Analyzer;
 import ghidra.app.util.importer.MessageLog;
+import ghidra.framework.options.Options;
+import ghidra.program.model.listing.Function;
+import ghidra.program.model.listing.Program;
+import ghidra.program.model.symbol.Reference;
 import ghidra.program.model.address.*;
 import ghidra.program.model.listing.Instruction;
 import ghidra.program.model.mem.MemoryBlock;
@@ -75,7 +79,26 @@ public class SmokeTest extends GhidraScript {
 							.filter(x -> x.getName().equals(name.trim()))
 							.findFirst()
 							.orElseThrow(() -> new IllegalArgumentException("no analyzer " + name));
-					a.added(currentProgram, all, monitor, new MessageLog());
+					// SMOKE_OPTIONS: "name=value;name=value", string options for the analyzers
+					Options opts = currentProgram.getOptions(Program.ANALYSIS_PROPERTIES + "." + a.getName());
+					a.registerOptions(opts, currentProgram);
+					String extra = System.getenv("SMOKE_OPTIONS");
+					if (extra != null && !extra.isBlank()) {
+						for (String kv : extra.split(";")) {
+							int eq = kv.indexOf('=');
+							// \0 stands for a NUL character, which no path may contain
+							opts.setString(kv.substring(0, eq).trim(),
+								kv.substring(eq + 1).trim().replace("\\0", "\u0000"));
+						}
+					}
+					a.optionsChanged(opts, currentProgram);
+					MessageLog analyzerLog = new MessageLog();
+					a.added(currentProgram, all, monitor, analyzerLog);
+					for (String line : analyzerLog.toString().split("\r?\n")) {
+						if (!line.isBlank()) {
+							println("SMOKE log " + line.trim());
+						}
+					}
 				}
 			}
 			finally {
@@ -85,6 +108,15 @@ public class SmokeTest extends GhidraScript {
 				if (!insn.getFlowType().isFallthrough()) {
 					println("SMOKE flow " + insn.getAddress() + " " + insn.getFlowType());
 				}
+				for (Reference ref : insn.getReferencesFrom()) {
+					if (ref.getReferenceType().isFlow()) {
+						println("SMOKE ref " + insn.getAddress() + " -> " + ref.getToAddress() + " " +
+							ref.getReferenceType());
+					}
+				}
+			}
+			for (Function fn : currentProgram.getFunctionManager().getFunctions(true)) {
+				println("SMOKE function " + fn.getEntryPoint());
 			}
 		}
 

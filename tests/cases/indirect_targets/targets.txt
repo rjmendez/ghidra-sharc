@@ -1,0 +1,4 @@
+# jump address, then its targets
+sw:124000 sw:124018      # CALL (M8, I12)
+sw:12401e sw:124009 sw:12400c   # JUMP (M8, I12)
+# the JUMP at sw:124006 is deliberately not listed

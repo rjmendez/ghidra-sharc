@@ -15,6 +15,9 @@
  */
 package ghidra.app.plugin.core.analysis;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -30,8 +33,8 @@ import ghidra.program.model.lang.RegisterValue;
 import ghidra.program.model.listing.*;
 import ghidra.program.model.mem.Memory;
 import ghidra.program.model.mem.MemoryBlock;
-import ghidra.program.model.symbol.Reference;
-import ghidra.program.model.symbol.ReferenceManager;
+import ghidra.framework.options.Options;
+import ghidra.program.model.symbol.*;
 import ghidra.util.exception.CancelledException;
 import ghidra.util.task.TaskMonitor;
 
@@ -43,6 +46,13 @@ import ghidra.util.task.TaskMonitor;
  * every 3-short-word slot that is not already code or defined data, skips slots that do not
  * decode, and then creates functions at the call targets it found.  Program-memory data in
  * such a range can decode as instructions, so the analyzer can be switched off per image.
+ * <p>
+ * Indirect jumps and calls ({@code JUMP (M8, I12)}) have no static targets.  Their targets
+ * can be supplied in a text file named by the "Indirect targets file" option: one line per
+ * jump, {@code <address of the jump> <target> [<target> ...]}, addresses as Ghidra accepts
+ * them (for example {@code sw:124006}); {@code #} starts a comment.  Each target gets a
+ * computed jump or call reference, is disassembled, and a called target becomes a function.
+ * Nothing is inferred: the analyzer only records what the file states.
  */
 public class SharcCodeSweepAnalyzer extends AbstractAnalyzer {
 
@@ -50,6 +60,10 @@ public class SharcCodeSweepAnalyzer extends AbstractAnalyzer {
 	private static final String DESCRIPTION =
 		"Linearly disassembles the 48-bit ranges a boot stream loaded (visa = 0) and creates " +
 			"functions at call targets.";
+
+	private static final String OPT_TARGETS = "Indirect targets file";
+
+	private String targetsFile = "";
 
 	public SharcCodeSweepAnalyzer() {
 		super(NAME, DESCRIPTION, AnalyzerType.BYTE_ANALYZER);
@@ -61,6 +75,17 @@ public class SharcCodeSweepAnalyzer extends AbstractAnalyzer {
 	@Override
 	public boolean canAnalyze(Program program) {
 		return "SHARC".equals(program.getLanguage().getProcessor().toString());
+	}
+
+	@Override
+	public void registerOptions(Options options, Program program) {
+		options.registerOption(OPT_TARGETS, targetsFile, null,
+			"Text file of indirect jump/call targets: <jump address> <target> [<target> ...] per line");
+	}
+
+	@Override
+	public void optionsChanged(Options options, Program program) {
+		targetsFile = options.getString(OPT_TARGETS, targetsFile);
 	}
 
 	@Override
@@ -81,6 +106,7 @@ public class SharcCodeSweepAnalyzer extends AbstractAnalyzer {
 				ranges.add(r);
 			}
 		}
+		int supplied = applyTargets(program, monitor, log);
 		long found = 0, skipped = 0;
 		for (AddressRange r : ranges) {
 			Address a = r.getMinAddress();
@@ -134,7 +160,76 @@ public class SharcCodeSweepAnalyzer extends AbstractAnalyzer {
 		}
 		log.appendMsg(NAME, "swept " + ranges.size() + " range(s): " + found +
 			" instructions added, " + skipped + " slots did not decode, " + targets.size() +
-			" functions created at call targets");
+			" functions created at call targets, " + supplied + " indirect targets supplied");
 		return true;
+	}
+
+	/** Adds the references the targets file names (and functions at called targets); returns how many references. */
+	private int applyTargets(Program program, TaskMonitor monitor, MessageLog log)
+			throws CancelledException {
+		if (targetsFile == null || targetsFile.isBlank()) {
+			return 0;
+		}
+		List<String> lines;
+		try {
+			lines = Files.readAllLines(Paths.get(targetsFile.trim()));
+		}
+		catch (IOException | RuntimeException e) {
+			// RuntimeException covers InvalidPathException, UncheckedIOException, SecurityException
+			String why = e.getClass().getSimpleName() + ": " + e.getMessage();
+			log.appendMsg(NAME, ("ignoring indirect targets file '" + targetsFile.trim() + "': " + why)
+				.replaceAll("\\p{Cntrl}", "?"));
+			return 0;
+		}
+		Listing listing = program.getListing();
+		ReferenceManager refs = program.getReferenceManager();
+		int added = 0;
+		for (String line : lines) {
+			monitor.checkCancelled();
+			String[] f = line.replaceAll("#.*", "").trim().split("\\s+");
+			if (f.length < 2) {
+				continue;
+			}
+			Address from = parse(program, f[0]);
+			if (from == null) {
+				log.appendMsg(NAME, "bad jump address in targets file: " + f[0]);
+				continue;
+			}
+			if (listing.getInstructionAt(from) == null) {
+				new DisassembleCommand(from, null, true).applyTo(program, monitor);
+			}
+			Instruction jump = listing.getInstructionAt(from);
+			if (jump == null || !jump.getFlowType().isComputed()) {
+				log.appendMsg(NAME, "no indirect jump or call at " + f[0]);
+				continue;
+			}
+			FlowType flow = jump.getFlowType();
+			RefType type = flow.isCall() ? RefType.COMPUTED_CALL
+					: flow.isConditional() ? RefType.CONDITIONAL_COMPUTED_JUMP : RefType.COMPUTED_JUMP;
+			for (int i = 1; i < f.length; i++) {
+				Address to = parse(program, f[i]);
+				if (to == null || !to.isMemoryAddress()) {
+					log.appendMsg(NAME, "bad target address in targets file: " + f[i]);
+					continue;
+				}
+				refs.addMemoryReference(from, to, type, SourceType.USER_DEFINED, 0);
+				new DisassembleCommand(to, null, true).applyTo(program, monitor);
+				if (flow.isCall() && listing.getInstructionAt(to) != null &&
+					program.getFunctionManager().getFunctionAt(to) == null) {
+					new CreateFunctionCmd(to).applyTo(program, monitor);
+				}
+				added++;
+			}
+		}
+		return added;
+	}
+
+	private static Address parse(Program program, String text) {
+		try {
+			return program.getAddressFactory().getAddress(text);
+		}
+		catch (RuntimeException e) {
+			return null;
+		}
 	}
 }

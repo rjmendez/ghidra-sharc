@@ -1,0 +1,29 @@
+SMOKE block sw sw:00124000-sw:00124023.1 init rwx
+SMOKE sw:00124000 CALL (M8,I12)
+SMOKE sw:00124003 RTS 
+SMOKE sw:00124006 JUMP (M8,I12)
+SMOKE sw:00124009 NOP  (no p-code)
+SMOKE sw:0012400c NOP  (no p-code)
+SMOKE sw:0012400f NOP  (no p-code)
+SMOKE sw:00124012 NOP  (no p-code)
+SMOKE sw:00124015 NOP  (no p-code)
+SMOKE sw:00124018 NOP  (no p-code)
+SMOKE sw:0012401b RTS 
+SMOKE sw:0012401e JUMP (M8,I12)
+SMOKE sw:00124021 NOP  (no p-code)
+SMOKE log SHARC Code Sweep> swept 0 range(s): 0 instructions added, 0 slots did not decode, 0 functions created at call targets, 3 indirect targets supplied
+SMOKE flow sw:00124000 COMPUTED_CALL
+SMOKE ref sw:00124000 -> sw:00124018 COMPUTED_CALL
+SMOKE flow sw:00124003 TERMINATOR
+SMOKE flow sw:00124006 COMPUTED_JUMP
+SMOKE flow sw:0012401b TERMINATOR
+SMOKE flow sw:0012401e COMPUTED_JUMP
+SMOKE ref sw:0012401e -> sw:00124009 COMPUTED_JUMP
+SMOKE ref sw:0012401e -> sw:0012400c COMPUTED_JUMP
+SMOKE function sw:00124018
+SMOKE analyzer SHARC Call Idiom
+SMOKE analyzer SHARC Code Sweep
+SMOKE analyzer SHARC Delay Slot
+SMOKE analyzer SHARC Function Pointer Arguments
+SMOKE analyzer SHARC Loop End
+SMOKE analyzer SHARC PCSTK Jump

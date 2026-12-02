@@ -123,6 +123,12 @@ after them.
 * An `RTS` whose immediately preceding instruction writes `PCSTK` (e.g. `MOVE PCSTK = PM(M8,I12); RTS (DB)`)
   is a computed jump, not a return.  The **SHARC PCSTK Jump** analyzer overrides its flow to
   an indirect jump.  Writes further back or in a delay slot are not recognised.
+* The **SHARC Code Sweep** analyzer's "Indirect targets file" option supplies targets for
+  computed jumps and calls, which have no static target: one line per jump,
+  `<jump address> <target> [<target> ...]` (e.g. `sw:124006 sw:124018`, `#` comments).  Each
+  target gets a computed jump/call reference, is disassembled, and a called target becomes a
+  function.  Nothing is inferred from register values; the file is the only source.  Whether
+  the decompiler uses these references is not verified.
 * The compiler spec gives the argument registers (R4, R8, R12), the result
   (R0), the callee-preserved set, and tracks the constant modifier registers
   (M5 = M13 = 0, M6 = M14 = 1, M7 = M15 = -1) at every function entry.
