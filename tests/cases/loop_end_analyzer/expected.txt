@@ -1,0 +1,13 @@
+SMOKE block sw sw:001d0000-sw:001d0008.1 init rwx
+SMOKE sw:001d0003 COMP R2 = R2 + 1
+SMOKE sw:001d0006 IDLE
+SMOKE sw:001d0000 DO LCNTR = R4,DO (0x001d0003) UNTIL LCE
+SMOKE flow sw:001d0003 CONDITIONAL_JUMP
+SMOKE ref sw:001d0003 -> sw:001d0003 CONDITIONAL_JUMP
+SMOKE emu lce_reg_f1 steps=6 R2=0x5
+SMOKE analyzer SHARC Call Idiom
+SMOKE analyzer SHARC Code Sweep
+SMOKE analyzer SHARC Delay Slot
+SMOKE analyzer SHARC Function Pointer Arguments
+SMOKE analyzer SHARC Loop End
+SMOKE analyzer SHARC PCSTK Jump

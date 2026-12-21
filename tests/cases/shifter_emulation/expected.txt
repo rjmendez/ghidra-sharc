@@ -1,0 +1,48 @@
+SMOKE block sw sw:001d0000-sw:001d0023.1 init rwx
+SMOKE sw:001d0000 COMP R2 = FEXT R4 BY R5
+SMOKE sw:001d0003 COMP R2 = FEXT R4 BY R5 (SE)
+SMOKE sw:001d0006 COMP R2 = FDEP R4 BY R5
+SMOKE sw:001d0009 COMP R2 = FDEP R4 BY R5 (SE)
+SMOKE sw:001d000c COMP R2 = R2 OR FDEP R4 BY R5
+SMOKE sw:001d000f COMP R2 = R2 OR FDEP R4 BY R5 (SE)
+SMOKE sw:001d0012 COMP R5 = FEXT R4 BY R5
+SMOKE sw:001d0015 COMP R2 = LEFTZ R4
+SMOKE sw:001d0018 COMP R2 = LEFTO R4
+SMOKE sw:001d001b COMP R4 = LEFTZ R4
+SMOKE sw:001d001e COMP R4 = LEFTO R4
+SMOKE sw:001d0021 IDLE
+SMOKE emu fext steps=1 R2=0xef SZ=0x0 SV=0x0
+SMOKE emu fext_other_y_bits_ignored steps=1 R2=0xef SZ=0x0 SV=0x0
+SMOKE emu fext_len32 steps=1 R2=0xabcdef0 SZ=0x0 SV=0x0
+SMOKE emu fext_len0 steps=1 R2=0x0 SZ=0x1 SV=0x0
+SMOKE emu fext_past_bit31 steps=1 R2=0xf SZ=0x0 SV=0x1
+SMOKE emu fext_se_negative steps=1 R2=0xffffffef SZ=0x0 SV=0x0
+SMOKE emu fext_se_positive steps=1 R2=0x3c SZ=0x0 SV=0x0
+SMOKE emu fext_se_past_bit31 steps=1 R2=0xf SZ=0x0 SV=0x1
+SMOKE emu fdep steps=1 R2=0xf00 SZ=0x0 SV=0x0
+SMOKE emu fdep_manual steps=1 R2=0x7ffe000 SZ=0x0 SV=0x0
+SMOKE emu fdep_past_bit31 steps=1 R2=0xf0000000 SZ=0x0 SV=0x1
+SMOKE emu fdep_off_scale steps=1 R2=0x0 SZ=0x1 SV=0x1
+SMOKE emu fdep_se_negative steps=1 R2=0xffffff00 SZ=0x0 SV=0x0
+SMOKE emu fdep_se_positive steps=1 R2=0x700 SZ=0x0 SV=0x0
+SMOKE emu or_fdep steps=1 R2=0x80000ab1 SZ=0x0 SV=0x0
+SMOKE emu or_fdep_se steps=1 R2=0xfffffab1 SZ=0x0 SV=0x0
+SMOKE emu fext_into_y steps=1 R5=0xef SZ=0x0 SV=0x0
+SMOKE emu leftz_0 steps=1 R2=0x0 SZ=0x1 SV=0x0
+SMOKE emu leftz_1 steps=1 R2=0x1 SZ=0x0 SV=0x0
+SMOKE emu leftz_8 steps=1 R2=0x8 SZ=0x0 SV=0x0
+SMOKE emu leftz_15 steps=1 R2=0xf SZ=0x0 SV=0x0
+SMOKE emu leftz_31 steps=1 R2=0x1f SZ=0x0 SV=0x0
+SMOKE emu leftz_32 steps=1 R2=0x20 SZ=0x0 SV=0x1
+SMOKE emu lefto_0 steps=1 R2=0x0 SZ=0x1 SV=0x0
+SMOKE emu lefto_8 steps=1 R2=0x8 SZ=0x0 SV=0x0
+SMOKE emu lefto_31 steps=1 R2=0x1f SZ=0x0 SV=0x0
+SMOKE emu lefto_32 steps=1 R2=0x20 SZ=0x0 SV=0x1
+SMOKE emu leftz_in_place steps=1 R4=0x0 SZ=0x1 SV=0x0
+SMOKE emu lefto_in_place steps=1 R4=0x8 SZ=0x0 SV=0x0
+SMOKE analyzer SHARC Call Idiom
+SMOKE analyzer SHARC Code Sweep
+SMOKE analyzer SHARC Delay Slot
+SMOKE analyzer SHARC Function Pointer Arguments
+SMOKE analyzer SHARC Loop End
+SMOKE analyzer SHARC PCSTK Jump

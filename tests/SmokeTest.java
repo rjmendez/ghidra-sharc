@@ -5,10 +5,14 @@
 // disassemble; without them every initialized executable block is.
 // smoke.sh compares the output with the case's expected.txt.
 //@category Test
+import java.math.BigInteger;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
 import ghidra.app.cmd.disassemble.DisassembleCommand;
+import ghidra.app.emulator.EmulatorHelper;
 import ghidra.app.script.GhidraScript;
 import ghidra.app.services.Analyzer;
 import ghidra.app.util.importer.MessageLog;
@@ -120,11 +124,72 @@ public class SmokeTest extends GhidraScript {
 			}
 		}
 
+		// SMOKE_EMULATE names a file of code to run in the p-code emulator, see emulate()
+		String emulate = System.getenv("SMOKE_EMULATE");
+		if (emulate != null && !emulate.isBlank()) {
+			for (String line : Files.readAllLines(Path.of(emulate))) {
+				line = line.replaceFirst("#.*", "").trim();
+				if (!line.isEmpty()) {
+					emulate(line.split("\\s*\\|\\s*"));
+				}
+			}
+		}
+
 		analyzers.stream()
 				.filter(a -> a.getClass().getSimpleName().toLowerCase().startsWith(prefix))
 				.filter(a -> a.canAnalyze(currentProgram))
 				.map(Analyzer::getName)
 				.sorted()
 				.forEach(name -> println("SMOKE analyzer " + name));
+	}
+
+	private static final int MAX_STEPS = 1000;
+
+	/**
+	 * Run one line of an emulation file, "label | start | stop | inputs | outputs", from start
+	 * until stop is reached, and print the number of instructions executed and the outputs.
+	 * Inputs are "name=value" pairs and outputs names, separated by spaces; a name is a
+	 * register or a dm:address word.
+	 */
+	private void emulate(String[] f) throws Exception {
+		EmulatorHelper emu = new EmulatorHelper(currentProgram);
+		try {
+			for (String in : f[3].split(" +")) {
+				String[] kv = in.split("=");
+				long value = Long.decode(kv[1]);
+				if (kv[0].startsWith("dm:")) {
+					emu.writeMemoryValue(toAddr(kv[0]), 4, value);
+				}
+				else {
+					emu.writeRegister(kv[0], value);
+				}
+			}
+			Address stop = toAddr(f[2]);
+			emu.getEmulator().setExecuteAddress(toAddr(f[1]).getAddressableWordOffset());
+			int steps = 0;
+			while (!emu.getExecutionAddress().equals(stop)) {
+				Address pc = emu.getExecutionAddress();
+				if (steps == MAX_STEPS) {
+					println("SMOKE emu " + f[0] + " did not reach " + stop + ", at " + pc);
+					return;
+				}
+				if (!emu.step(monitor)) {
+					println("SMOKE emu " + f[0] + " failed at " + pc + ": " + emu.getLastError());
+					return;
+				}
+				steps++;
+			}
+			StringBuilder out = new StringBuilder("SMOKE emu " + f[0] + " steps=" + steps);
+			for (String name : f[4].split(" +")) {
+				BigInteger value = name.startsWith("dm:")
+						? new BigInteger(1, emu.readMemory(toAddr(name), 4))
+						: emu.readRegister(name);
+				out.append(" " + name + "=0x" + value.toString(16));
+			}
+			println(out.toString());
+		}
+		finally {
+			emu.dispose();
+		}
 	}
 }

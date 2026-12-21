@@ -66,16 +66,18 @@ headless Ghidra; neither touches your own Ghidra settings (see `tools/env.sh`).
   R8).  Conditional instructions exist once per condition and once for TRUE,
   so unconditional code carries no dead branches.
 * **Flags.** The ALU sets AZ/AN, the multiplier MN (condition MS), the shifter
-  SZ; BIT TST/XOR set BTF.  `NOT LCE` is `CURLCNTR != 1`.
+  SZ; LEFTZ/LEFTO and register-count FEXT/FDEP also set SV.  BIT TST/XOR set BTF.
+  `NOT LCE` is `CURLCNTR != 1`.
 * **B registers.** Loading `Bn` also loads `In` with the same value
   (Programming Reference, "Circular Buffering Mode"), for every ureg load:
   register moves, memory loads and immediates.  A companion operand over the
   ureg field names `In` for the B codes and the scratch register `BIX`, which
   nothing reads, for all others.
 * **Arithmetic.** Fixed and floating ALU, integer multiply exact, fractional
-  multiply as 1.31, shifts and immediate bit-field extract/deposit exact.
-  CLIP, SCALB, MANT, LOGB, RECIPS, RSQRTS, COPYSIGN, register-count FEXT/FDEP,
-  MR accumulator operations and saturation are user operations.
+  multiply as 1.31, shifts, bit-field extract/deposit (FEXT/FDEP) and LEFTZ/LEFTO
+  exact.  CLIP, SCALB, MANT, LOGB, RECIPS, RSQRTS, COPYSIGN, EXP, BITEXT/BITDEP,
+  FPACK/FUNPACK, MR accumulator operations and saturation are user operations, which
+  the p-code emulator stops at.
 
 ## Hardware loops
 
@@ -89,6 +91,10 @@ decompiler sees an ordinary loop:
 * `UNTIL <condition>`: repeats while the condition is false, tested after the
   last instruction (the hardware tests it in the pipeline; the result is the
   same for loops that obey the manual's end-of-loop restrictions).
+
+The end address is a 23-bit PC-relative offset, in short words in VISA code and in
+48-bit words in ISA code.  Bit 23 of the DO is the SHARC+ mode bit (E2-active or
+F1-active loop), which is not modelled: both kinds get the loop-back described here.
 
 The loop-counter stack is six registers `LCSTK0-5`; DO and `PUSH LOOP` push
 `CURLCNTR`, the end of the loop, `POP LOOP` and `JUMP (LA)` pop it, so nested
@@ -156,8 +162,8 @@ points.  MULTI_PROC streams are not supported.
   generators update linearly and moves are 32-bit.
 * Not modelled against the Programming Reference, found by executing single
   instructions in the p-code emulator against an independent interpreter: AC,
-  AV, MV and SV are not set (conditions on them read whatever the register
-  holds); the multiplier half of a multifunction instruction does not set MS;
+  AV and MV are not set, and SV only as described under Flags (conditions on them
+  read whatever the register holds); the multiplier half of a multifunction instruction does not set MS;
   denormal float results are kept rather than flushed to zero; FIX/TRUNC of a
   value outside the int32 range gives the p-code `trunc` result, not all 1s or
   (ALUSAT) the saturated value.  None of these changes an instruction's

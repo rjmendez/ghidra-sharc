@@ -140,8 +140,9 @@ public class SharcLoopEndAnalyzer extends AbstractAnalyzer {
 
 	/**
 	 * Decode a type 12/13 DO: opcode 0x0c/0x0d (counter loops, UNTIL LCE) or 0x0e (DO UNTIL
-	 * term, the termination code in bits 37..33), and a 24-bit PC-relative end address in
-	 * bits 23..0 -- in short words in VISA code, in 48-bit words in ISA code.
+	 * term, the termination code in bits 37..33), and a 23-bit PC-relative end address in
+	 * bits 22..0 -- in short words in VISA code, in 48-bit words in ISA code.  Bit 23 is the
+	 * mode bit (E2-active or F1-active loop), not part of the address.
 	 */
 	private static Loop decode(Instruction ins, boolean isVisa) throws MemoryAccessException {
 		byte[] b = ins.getBytes();
@@ -151,7 +152,7 @@ public class SharcLoopEndAnalyzer extends AbstractAnalyzer {
 		}
 		int term = op == 0x0e ? (b[1] >> 1) & 0x1f : TERM_LCE;
 		long off = ((b[3] & 0xffL) << 16) | ((b[4] & 0xffL) << 8) | (b[5] & 0xffL);
-		off = (off << 40) >> 40;
+		off = (off << 41) >> 41;
 		AddressSpace space = ins.getMinAddress().getAddressSpace();
 		long start = ins.getMinAddress().getAddressableWordOffset();
 		long end = isVisa ? codeAddress(start + off) : start + 3 * off;

@@ -1,0 +1,26 @@
+# Synthetic. A bare boot stream (no kernel): 32-bit words, least significant byte first, so that
+# the loader marks the code as 48-bit ISA (visa = 0).  Bit 23 of a DO is its mode (0 = E2-active,
+# 1 = F1-active loop), bits 22..0 the offset of the loop's last instruction.
+# INIT_L48, count 14, 48-bit address 0x90000 (short-word alias sw:130000)
+05000000 0e000000 00000900
+#   0d0400000002  DO LCNTR = R4,DO (0x00130006) UNTIL LCE
+#   013e00029220  COMP R2 = R2 + 1
+02000000 040d2092 02003e01
+#   013e00029330  COMP R3 = R3 + 1
+#   008000000000  IDLE
+30930200 3e010000 00008000
+#   0d0400800001  DO LCNTR = R4,DO (0x0013000f) UNTIL LCE
+#   013e00029220  COMP R2 = R2 + 1
+01008000 040d2092 02003e01
+#   008000000000  IDLE
+#   0c0103800002  DO LCNTR = 0x103,DO (0x0013001b) UNTIL LCE
+00000000 80000200 8003010c
+#   013e00029220  COMP R2 = R2 + 1
+#   013e00029330  COMP R3 = R3 + 1
+20920200 3e013093 02003e01
+#   008000000000  IDLE
+#   0e0000800001  DO DO (0x00130024) UNTIL EQ
+00000000 80000100 8000000e
+#   013e0002a220  COMP R2 = R2 - 1
+#   008000000000  IDLE
+20a20200 3e010000 00008000

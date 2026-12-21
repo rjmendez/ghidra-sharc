@@ -1,0 +1,4 @@
+# Synthetic instructions, most significant parcel first.
+0d0400800003   # LCNTR = R4, DO (PC,3) UNTIL LCE, F1-active
+013e00029220   # R2 = R2 + 1
+008000000000   # IDLE

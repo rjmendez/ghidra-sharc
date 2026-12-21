@@ -1,0 +1,40 @@
+# label | start | stop | inputs | outputs.  The expected values are worked out from the SHARC+
+# Core Programming Reference (Rev 1.4), chapter 24, not taken from the module's output.
+# FEXT: bit6 = R5[5:0], len6 = R5[13:8]; SV = (bit6 + len6 > 32)
+fext | sw:1d0000 | sw:1d0003 | R4=0x0abcdef0 R5=0x0804 | R2 SZ SV
+fext_other_y_bits_ignored | sw:1d0000 | sw:1d0003 | R4=0x0abcdef0 R5=0xffffc8c4 | R2 SZ SV
+fext_len32 | sw:1d0000 | sw:1d0003 | R4=0x0abcdef0 R5=0x2000 | R2 SZ SV
+fext_len0 | sw:1d0000 | sw:1d0003 | R4=0x0abcdef0 R5=0x0004 R2=0x55 | R2 SZ SV
+fext_past_bit31 | sw:1d0000 | sw:1d0003 | R4=0xf0000000 R5=0x081c | R2 SZ SV
+# FEXT (SE)
+fext_se_negative | sw:1d0003 | sw:1d0006 | R4=0x0abcdef0 R5=0x0804 | R2 SZ SV
+fext_se_positive | sw:1d0003 | sw:1d0006 | R4=0x0abcdef0 R5=0x0710 | R2 SZ SV
+fext_se_past_bit31 | sw:1d0003 | sw:1d0006 | R4=0xf0000000 R5=0x081c | R2 SZ SV
+# FDEP; fdep_manual is the manual's example, len6 = 14 and bit6 = 13
+fdep | sw:1d0006 | sw:1d0009 | R4=0x0abcdef0 R5=0x0804 | R2 SZ SV
+fdep_manual | sw:1d0006 | sw:1d0009 | R4=0xffffffff R5=0x0e0d | R2 SZ SV
+fdep_past_bit31 | sw:1d0006 | sw:1d0009 | R4=0xff R5=0x081c | R2 SZ SV
+fdep_off_scale | sw:1d0006 | sw:1d0009 | R4=0xff R5=0x0828 R2=0x55 | R2 SZ SV
+# FDEP (SE)
+fdep_se_negative | sw:1d0009 | sw:1d000c | R4=0xf0 R5=0x0804 | R2 SZ SV
+fdep_se_positive | sw:1d0009 | sw:1d000c | R4=0x70 R5=0x0804 | R2 SZ SV
+# OR FDEP, OR FDEP (SE)
+or_fdep | sw:1d000c | sw:1d000f | R2=0x80000001 R4=0xab R5=0x0804 | R2 SZ SV
+or_fdep_se | sw:1d000f | sw:1d0012 | R2=0x1 R4=0xab R5=0x0804 | R2 SZ SV
+# the result register is also the bit6:len6 operand
+fext_into_y | sw:1d0012 | sw:1d0015 | R4=0x0abcdef0 R5=0x0804 | R5 SZ SV
+# LEFTZ: SZ = MSB of Rx, SV = (result is 32)
+leftz_0 | sw:1d0015 | sw:1d0018 | R4=0x80000000 | R2 SZ SV
+leftz_1 | sw:1d0015 | sw:1d0018 | R4=0x40000000 | R2 SZ SV
+leftz_8 | sw:1d0015 | sw:1d0018 | R4=0x00f00000 | R2 SZ SV
+leftz_15 | sw:1d0015 | sw:1d0018 | R4=0x0001ffff | R2 SZ SV
+leftz_31 | sw:1d0015 | sw:1d0018 | R4=0x1 | R2 SZ SV
+leftz_32 | sw:1d0015 | sw:1d0018 | R4=0x0 | R2 SZ SV
+# LEFTO: SZ = inverted MSB of Rx, SV = (result is 32)
+lefto_0 | sw:1d0018 | sw:1d001b | R4=0x7fffffff | R2 SZ SV
+lefto_8 | sw:1d0018 | sw:1d001b | R4=0xff000000 | R2 SZ SV
+lefto_31 | sw:1d0018 | sw:1d001b | R4=0xfffffffe | R2 SZ SV
+lefto_32 | sw:1d0018 | sw:1d001b | R4=0xffffffff | R2 SZ SV
+# the result register is also the operand; the flags still describe the operand
+leftz_in_place | sw:1d001b | sw:1d001e | R4=0x80000000 | R4 SZ SV
+lefto_in_place | sw:1d001e | sw:1d0021 | R4=0xff000000 | R4 SZ SV
