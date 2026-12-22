@@ -530,21 +530,28 @@ def targets():
     rel23hi = f(22, 16, signed=True)
     r6 = f(32, 27, signed=True)
     t_abs = f"(({a24hi} << 16) | {lo16})"
-    t_rel = f"(inst_start + (({rel24hi} << 16) | {lo16}))"
-    t_rel23 = f"(inst_start + (({rel23hi} << 16) | {lo16}))"
+
+    def relative(name, hi):
+        # VISA offsets are in short words and may target a 48-bit PM alias.
+        # ISA offsets are in 48-bit words, three short words each.
+        offset = f"(({hi} << 16) | {lo16})"
+        visa_target = map48(f"(inst_start + {offset})")
+        return [
+            f"{name}: tgt is visa=1 & {hi} ; {lo16} [ tgt = {visa_target}; ] {{ export *:4 tgt; }}",
+            f"{name}: tgt is visa=0 & {hi} ; {lo16} [ tgt = inst_start + {offset} * 3; ] {{ export *:4 tgt; }}",
+        ]
+
     return "\n".join([
         # absolute (types 8, 25): a 24-bit PM address
         f"ABS24: tgt is {a24hi} ; {lo16} [ tgt = {map48(t_abs)}; ] {{ export *:4 tgt; }}",
-        # PC-relative, 24-bit: VISA offsets are in short words and may cross into 48-bit
-        # code (the linker emits them for jumps to ISA stubs); ISA offsets are in 48-bit
-        # words, i.e. three code units in the alias
-        f"REL24: tgt is visa=1 & {rel24hi} ; {lo16} [ tgt = {map48(t_rel)}; ] {{ export *:4 tgt; }}",
-        f"REL24: tgt is visa=0 & {rel24hi} ; {lo16} [ tgt = inst_start + (({rel24hi} << 16) | {lo16}) * 3; ] {{ export *:4 tgt; }}",
-        # the end of a DO loop (types 12, 13): a 23-bit PC-relative offset in the units of
-        # REL24.  Bit 23 is the mode bit (0 = E2-active, 1 = F1-active loop; SHARC+ PRM Rev 1.4
-        # figures 14-7 to 14-9), not part of the offset.
-        f"DOEND: tgt is visa=1 & {rel23hi} ; {lo16} [ tgt = {map48(t_rel23)}; ] {{ export *:4 tgt; }}",
-        f"DOEND: tgt is visa=0 & {rel23hi} ; {lo16} [ tgt = inst_start + (({rel23hi} << 16) | {lo16}) * 3; ] {{ export *:4 tgt; }}",
+        *relative("REL24", rel24hi),
+        # Types 12/13 use reladdr24 on 214xx (PGR rev 2.2, pp. 9-48/49).
+        # Only SHARC+ reserves bit 23 for loop mode (PRM rev 1.5, figs. 15-7 to 15-9).
+        "@ifdef SHARCPLUS",
+        *relative("DOEND", rel23hi),
+        "@else",
+        *relative("DOEND", rel24hi),
+        "@endif",
         f"REL6: tgt is visa=1 & {r6} [ tgt = inst_start + {r6}; ] {{ export *:4 tgt; }}",
         f"REL6: tgt is visa=0 & {r6} [ tgt = inst_start + {r6} * 3; ] {{ export *:4 tgt; }}",
     ])

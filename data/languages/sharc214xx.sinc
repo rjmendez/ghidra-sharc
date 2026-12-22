@@ -1919,8 +1919,13 @@ CMP2B: "MR2B = "^a27_24rn is a38_38=1 & a37_33mr=0 & a32_32=1 & a27_24rn & a31_2
 ABS24: tgt is a23_16 ; b15_0 [ tgt = (((a23_16 << 16) | b15_0)) + (((((a23_16 << 16) | b15_0)) >> 19) & 1 & ~((((a23_16 << 16) | b15_0)) >> 20)) * (2 * (((a23_16 << 16) | b15_0)) - ((((a23_16 << 16) | b15_0)) & $(BLKMASK))); ] { export *:4 tgt; }
 REL24: tgt is visa=1 & a23_16s ; b15_0 [ tgt = ((inst_start + ((a23_16s << 16) | b15_0))) + ((((inst_start + ((a23_16s << 16) | b15_0))) >> 19) & 1 & ~(((inst_start + ((a23_16s << 16) | b15_0))) >> 20)) * (2 * ((inst_start + ((a23_16s << 16) | b15_0))) - (((inst_start + ((a23_16s << 16) | b15_0))) & $(BLKMASK))); ] { export *:4 tgt; }
 REL24: tgt is visa=0 & a23_16s ; b15_0 [ tgt = inst_start + ((a23_16s << 16) | b15_0) * 3; ] { export *:4 tgt; }
+@ifdef SHARCPLUS
 DOEND: tgt is visa=1 & a22_16s ; b15_0 [ tgt = ((inst_start + ((a22_16s << 16) | b15_0))) + ((((inst_start + ((a22_16s << 16) | b15_0))) >> 19) & 1 & ~(((inst_start + ((a22_16s << 16) | b15_0))) >> 20)) * (2 * ((inst_start + ((a22_16s << 16) | b15_0))) - (((inst_start + ((a22_16s << 16) | b15_0))) & $(BLKMASK))); ] { export *:4 tgt; }
 DOEND: tgt is visa=0 & a22_16s ; b15_0 [ tgt = inst_start + ((a22_16s << 16) | b15_0) * 3; ] { export *:4 tgt; }
+@else
+DOEND: tgt is visa=1 & a23_16s ; b15_0 [ tgt = ((inst_start + ((a23_16s << 16) | b15_0))) + ((((inst_start + ((a23_16s << 16) | b15_0))) >> 19) & 1 & ~(((inst_start + ((a23_16s << 16) | b15_0))) >> 20)) * (2 * ((inst_start + ((a23_16s << 16) | b15_0))) - (((inst_start + ((a23_16s << 16) | b15_0))) & $(BLKMASK))); ] { export *:4 tgt; }
+DOEND: tgt is visa=0 & a23_16s ; b15_0 [ tgt = inst_start + ((a23_16s << 16) | b15_0) * 3; ] { export *:4 tgt; }
+@endif
 REL6: tgt is visa=1 & a32_27s [ tgt = inst_start + a32_27s; ] { export *:4 tgt; }
 REL6: tgt is visa=0 & a32_27s [ tgt = inst_start + a32_27s * 3; ] { export *:4 tgt; }
 

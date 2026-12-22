@@ -92,9 +92,10 @@ decompiler sees an ordinary loop:
   last instruction (the hardware tests it in the pipeline; the result is the
   same for loops that obey the manual's end-of-loop restrictions).
 
-The end address is a 23-bit PC-relative offset, in short words in VISA code and in
-48-bit words in ISA code.  Bit 23 of the DO is the SHARC+ mode bit (E2-active or
-F1-active loop), which is not modelled: both kinds get the loop-back described here.
+The loop end is relative to the DO instruction, in short words for VISA and
+48-bit words for ISA.  ADSP-214xx uses a signed 24-bit displacement (bits 23..0).
+SHARC+ uses a signed 23-bit displacement (bits 22..0) and bit 23 selects E2-active
+or F1-active mode.  Both modes get the same loop-back described here.
 
 The loop-counter stack is six registers `LCSTK0-5`; DO and `PUSH LOOP` push
 `CURLCNTR`, the end of the loop, `POP LOOP` and `JUMP (LA)` pop it, so nested

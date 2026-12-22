@@ -1,6 +1,6 @@
 # label | start | stop | inputs | outputs
-lce_reg_e2 | sw:130000 | sw:130009 | R4=5 R2=0 R3=0 CURLCNTR=7 | R2 R3 CURLCNTR
-lce_reg_f1 | sw:13000c | sw:130012 | R4=5 R2=0 CURLCNTR=7 | R2 CURLCNTR
-lce_reg_f1_count_1 | sw:13000c | sw:130012 | R4=1 R2=0 | R2
-lce_imm_f1 | sw:130015 | sw:13001e | R2=0 R3=0 | R2 R3
-until_eq_f1 | sw:130021 | sw:130027 | R2=3 | R2 AZ
+lce_reg_two_insns | sw:130000 | sw:130009 | R4=5 R2=0 R3=0 CURLCNTR=7 | R2 R3 CURLCNTR
+lce_reg_single | sw:13000c | sw:130012 | R4=5 R2=0 CURLCNTR=7 | R2 CURLCNTR
+lce_reg_single_count_1 | sw:13000c | sw:130012 | R4=1 R2=0 | R2
+lce_imm | sw:130015 | sw:13001e | R2=0 R3=0 | R2 R3
+until_eq | sw:130021 | sw:130027 | R2=3 | R2 AZ

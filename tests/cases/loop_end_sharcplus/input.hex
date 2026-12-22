@@ -1,0 +1,11 @@
+# ISA in the IVT. Bit 23 selects F1, leaving a displacement of one 48-bit word.
+0d0400800001   # LCNTR = R4, DO (PC,1) UNTIL LCE, F1-active
+013e00029220   # R2 = R2 + 1
+008000000000   # IDLE
+# Synthetic VISA target in the 48-bit PM range. PM 0x90084 aliases sw:12018c.
+0d0400f6ff04   # LCNTR = R4, DO (PC,-0x900fc) UNTIL LCE, F1-active
+013e00029220   # R2 = R2 + 1
+013e00029220   # R2 = R2 + 1
+013e00029220   # R2 = R2 + 1
+013e00029330   # R3 = R3 + 1
+008000000000   # IDLE
