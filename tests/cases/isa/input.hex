@@ -6,3 +6,5 @@
 008000000000   # IDLE
 000000000000   # NOP
 0a3e00000000   # RTS
+# Decode only. Bit 22 is positive on 214xx, so the end is PC + 3 * 0x400001.
+0e0000400001   # DO (PC,0x400001) UNTIL EQ

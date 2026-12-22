@@ -76,6 +76,8 @@ public class SharcLoopEndAnalyzer extends AbstractAnalyzer {
 		if (visa == null || lend == null || lterm == null || ltop == null) {
 			return false;
 		}
+		boolean plus =
+			"SHARCPLUS".equals(program.getLanguage().getLanguageDescription().getVariant());
 		Listing listing = program.getListing();
 		List<Loop> loops = new ArrayList<>();
 		for (Instruction ins : listing.getInstructions(set, true)) {
@@ -84,7 +86,7 @@ public class SharcLoopEndAnalyzer extends AbstractAnalyzer {
 				continue;
 			}
 			try {
-				Loop loop = decode(ins, isSet(ins.getValue(visa, false)));
+				Loop loop = decode(ins, isSet(ins.getValue(visa, false)), plus);
 				if (loop == null) {
 					continue;
 				}
@@ -140,10 +142,11 @@ public class SharcLoopEndAnalyzer extends AbstractAnalyzer {
 
 	/**
 	 * Decode a type 12/13 DO: opcode 0x0c/0x0d (counter loops, UNTIL LCE) or 0x0e (DO UNTIL
-	 * term, the termination code in bits 37..33), and a 24-bit PC-relative end address in
-	 * bits 23..0 -- in short words in VISA code, in 48-bit words in ISA code.
+	 * term, the termination code in bits 37..33). The signed PC-relative offset uses bits
+	 * 23..0 on 214xx and 22..0 on SHARC+, where bit 23 selects the loop mode.
 	 */
-	private static Loop decode(Instruction ins, boolean isVisa) throws MemoryAccessException {
+	private static Loop decode(Instruction ins, boolean isVisa, boolean plus)
+			throws MemoryAccessException {
 		byte[] b = ins.getBytes();
 		int op = b[0] & 0xff;
 		if (op != 0x0c && op != 0x0d && op != 0x0e) {
@@ -151,22 +154,27 @@ public class SharcLoopEndAnalyzer extends AbstractAnalyzer {
 		}
 		int term = op == 0x0e ? (b[1] >> 1) & 0x1f : TERM_LCE;
 		long off = ((b[3] & 0xffL) << 16) | ((b[4] & 0xffL) << 8) | (b[5] & 0xffL);
-		off = (off << 40) >> 40;
+		int shift = Long.SIZE - (plus ? 23 : 24);
+		off = (off << shift) >> shift;
 		AddressSpace space = ins.getMinAddress().getAddressSpace();
 		long start = ins.getMinAddress().getAddressableWordOffset();
-		long end = isVisa ? codeAddress(start + off) : start + 3 * off;
+		long end = isVisa ? codeAddress(start + off, plus) : start + 3 * off;
 		return new Loop(space.getTruncatedAddress(end, true),
 			space.getTruncatedAddress(start + 3, true), term);
 	}
 
 	/**
 	 * The code-space address of a PM address: short-word addresses as they are, 48-bit
-	 * addresses of internal blocks 0-3 (0x80000-0xfffff) at their short-word alias,
-	 * {@code 3*a - (a & 0xe0000)} -- the mapping the SLEIGH branch targets use.
+	 * addresses of internal blocks 0-3 (bit 19 set, bit 20 clear) at their short-word
+	 * alias, {@code 3*a - (a & BLKMASK)} using the same block mask as SLEIGH and the
+	 * loader. SLEIGH's map48() uses exactly this bit test, not a numeric range: a range
+	 * check (a &gt;= 0x80000 &amp;&amp; a &lt; 0x100000) agrees with it only up to 0xbffff
+	 * and disagrees from 0xc0000 on, where bit 19 and bit 20 are both set.
 	 */
-	static long codeAddress(long a) {
-		if (a >= 0x80000 && a < 0x100000) {
-			return 3 * a - (a & 0xe0000);
+	static long codeAddress(long a, boolean plus) {
+		if ((a & 0x180000) == 0x80000) {
+			long blockMask = plus ? 0xf0000 : 0xe0000;
+			return 3 * a - (a & blockMask);
 		}
 		return a;
 	}

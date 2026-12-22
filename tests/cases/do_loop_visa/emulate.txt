@@ -1,0 +1,6 @@
+# label | start | stop | inputs | outputs
+lce_reg_e2 | sw:1d0006 | sw:1d000f | R4=5 R2=0 R3=0 CURLCNTR=7 | R2 R3 CURLCNTR
+lce_reg_f1 | sw:1d0012 | sw:1d0018 | R4=5 R2=0 CURLCNTR=7 | R2 CURLCNTR
+lce_reg_f1_count_1 | sw:1d0012 | sw:1d0018 | R4=1 R2=0 | R2
+lce_imm_f1 | sw:1d001b | sw:1d0024 | R2=0 R3=0 | R2 R3
+until_eq_f1 | sw:1d0027 | sw:1d002d | R2=3 | R2 AZ

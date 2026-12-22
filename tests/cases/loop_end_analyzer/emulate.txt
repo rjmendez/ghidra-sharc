@@ -1,0 +1,2 @@
+# label | start | stop | inputs | outputs
+lce_reg_f1 | sw:1d0000 | sw:1d0006 | R4=5 R2=0 | R2

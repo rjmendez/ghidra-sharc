@@ -17,6 +17,9 @@
 #                 its flow references and the functions), OPTIONS ("name=value;..."
 #                 string options for those analyzers; $dir is the case directory, \0 a NUL;
 #                 the analyzers' log messages are printed as "SMOKE log")
+#                 EMULATE (a file of code to run in the p-code emulator after the
+#                 analyzers, one "label | start | stop | inputs | outputs" per line, see
+#                 emulate() in SmokeTest.java; printed as "SMOKE emu")
 #   expected.txt  the SMOKE lines SmokeTest.java prints
 #
 # --update rewrites expected.txt from the current output instead of comparing.
@@ -47,7 +50,7 @@ failed=0
 for c in "${CASES[@]}"; do
   dir="$ROOT/tests/cases/$c"
   [ -f "$dir/case.conf" ] || die "no case $c"
-  LANGUAGE= CSPEC=default LOADER=BinaryLoader BASE= RANGES= ANALYZE= OPTIONS=
+  LANGUAGE= CSPEC=default LOADER=BinaryLoader BASE= RANGES= ANALYZE= OPTIONS= EMULATE=
   # shellcheck disable=SC1091
   . "$dir/case.conf"
   image="$WORK/$c.bin"
@@ -57,7 +60,7 @@ for c in "${CASES[@]}"; do
   [ -n "$BASE" ] && args+=(-loader-baseAddr "$BASE")
   LOG="$WORK/smoke-$c.log"; : >"$LOG"
 
-  export SMOKE_ANALYZE="$ANALYZE" SMOKE_OPTIONS="$OPTIONS"
+  export SMOKE_ANALYZE="$ANALYZE" SMOKE_OPTIONS="$OPTIONS" SMOKE_EMULATE="$EMULATE"
   run "$GHIDRA/support/analyzeHeadless" "$PROJECT" smoke \
     -import "$image" "${args[@]}" -processor "$LANGUAGE" -cspec "$CSPEC" \
     -noanalysis -scriptPath "$ROOT/tests" -postScript SmokeTest.java "$PREFIX" $RANGES \

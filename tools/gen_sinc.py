@@ -236,6 +236,20 @@ ALU_SEM = {
     0xE2: "local t:4 = {x}; if ({x} f>= {y}) goto <d>; t = {y}; <d> {n} = t; " + FLT,
     0xE3: "{n} = fclip({x}, {y}); " + FLT,
 }
+# LEFTZ/LEFTO: the number of leading 0s/1s of Rx, 0..32 (SHARC+ PRM Rev 1.4 "RN = leftz RX").
+# An unrolled binary search over cv, with the count in cz.  SZ and SV are taken from cv and cz
+# because Rn may be Rx.
+_CLZ = ("local cz:4 = 32; if (cv == 0) goto <d>; cz = 0; "
+        "if ((cv & 0xffff0000) != 0) goto <l16>; cz = cz + 16; cv = cv << 16; <l16> "
+        "if ((cv & 0xff000000) != 0) goto <l8>; cz = cz + 8; cv = cv << 8; <l8> "
+        "if ((cv & 0xf0000000) != 0) goto <l4>; cz = cz + 4; cv = cv << 4; <l4> "
+        "if ((cv & 0xc0000000) != 0) goto <l2>; cz = cz + 2; cv = cv << 2; <l2> "
+        "if ((cv & 0x80000000) != 0) goto <d>; cz = cz + 1; "
+        "<d> {n} = cz; SZ = (cz == 0); SV = (cz == 32);")
+CLZ_SEM = {
+    0x88: "local cv:4 = {x}; " + _CLZ,
+    0x8C: "local cv:4 = ~{x}; " + _CLZ,
+}
 SHIFT_SEM = {
     0x00: "local c:4 = {y}; local r:4 = {x} << c; if (c s>= 0) goto <d>; r = {x} >> -c; <d> {n} = r; " + SHZ,
     0x04: "local c:4 = {y}; local r:4 = {x} << c; if (c s>= 0) goto <d>; r = {x} s>> -c; <d> {n} = r; " + SHZ,
@@ -264,6 +278,16 @@ FIELD_SEM = {
     0x4C: "local fs:8 = (sext({x}) << (64 - {l})) s>> (64 - {l}); local fv:8 = fs << {b}; {n} = fv:4;",
     0x64: "local fv:8 = (zext({x}) & ((1 << {l}) - 1)) << {b}; {n} = {n} | fv:4;",
     0x6C: "local fs:8 = (sext({x}) << (64 - {l})) s>> (64 - {l}); local fv:8 = fs << {b}; {n} = {n} | fv:4;",
+}
+
+
+# Register-form FEXT/FDEP: bit6 = Ry[5:0], len6 = Ry[13:8] (SHARC+ PRM Rev 1.4 "Bit Field
+# Manipulation Instructions"); otherwise the immediate forms' p-code.  SV is set when the
+# field reaches past bit 31.
+REG_FIELD_SEM = {
+    op: ("local b6:4 = {y} & 0x3f; local l6:4 = ({y} >> 8) & 0x3f; "
+         + sem.replace("{b}", "b6").replace("{l}", "l6") + " " + SHZ + " SV = (b6 + l6) > 32;")
+    for op, sem in FIELD_SEM.items()
 }
 
 
@@ -388,7 +412,7 @@ class Compute:
         for op, tmpl in S.SHIFT.items():
             a, b = L.op8(op)
             t = tmpl.format(n="{n}", x="{x}", y="R{y}", f="R{y}", b="R{y}", w="R{x}")
-            sem = SHIFT_SEM.get(op)
+            sem = SHIFT_SEM.get(op) or REG_FIELD_SEM.get(op) or CLZ_SEM.get(op)
             if sem is None:
                 sem = "{n} = shiftop({x}, {y}, " + f"{op:#x}:1); setsz({{n}});"
             self.add([f"{mf}=0", f"{cu}=2", a], [b], t, self._sem(sem))
@@ -503,17 +527,31 @@ def targets():
     lo16 = f(15, 0)
     a24hi = f(23, 16)
     rel24hi = f(23, 16, signed=True)
+    rel23hi = f(22, 16, signed=True)
     r6 = f(32, 27, signed=True)
     t_abs = f"(({a24hi} << 16) | {lo16})"
-    t_rel = f"(inst_start + (({rel24hi} << 16) | {lo16}))"
+
+    def relative(name, hi):
+        # VISA offsets are in short words and may target a 48-bit PM alias.
+        # ISA offsets are in 48-bit words, three short words each.
+        offset = f"(({hi} << 16) | {lo16})"
+        visa_target = map48(f"(inst_start + {offset})")
+        return [
+            f"{name}: tgt is visa=1 & {hi} ; {lo16} [ tgt = {visa_target}; ] {{ export *:4 tgt; }}",
+            f"{name}: tgt is visa=0 & {hi} ; {lo16} [ tgt = inst_start + {offset} * 3; ] {{ export *:4 tgt; }}",
+        ]
+
     return "\n".join([
         # absolute (types 8, 25): a 24-bit PM address
         f"ABS24: tgt is {a24hi} ; {lo16} [ tgt = {map48(t_abs)}; ] {{ export *:4 tgt; }}",
-        # PC-relative, 24-bit: VISA offsets are in short words and may cross into 48-bit
-        # code (the linker emits them for jumps to ISA stubs); ISA offsets are in 48-bit
-        # words, i.e. three code units in the alias
-        f"REL24: tgt is visa=1 & {rel24hi} ; {lo16} [ tgt = {map48(t_rel)}; ] {{ export *:4 tgt; }}",
-        f"REL24: tgt is visa=0 & {rel24hi} ; {lo16} [ tgt = inst_start + (({rel24hi} << 16) | {lo16}) * 3; ] {{ export *:4 tgt; }}",
+        *relative("REL24", rel24hi),
+        # Types 12/13 use reladdr24 on 214xx (PGR rev 2.2, pp. 9-48/49).
+        # Only SHARC+ reserves bit 23 for loop mode (PRM rev 1.5, figs. 15-7 to 15-9).
+        "@ifdef SHARCPLUS",
+        *relative("DOEND", rel23hi),
+        "@else",
+        *relative("DOEND", rel24hi),
+        "@endif",
         f"REL6: tgt is visa=1 & {r6} [ tgt = inst_start + {r6}; ] {{ export *:4 tgt; }}",
         f"REL6: tgt is visa=0 & {r6} [ tgt = inst_start + {r6} * 3; ] {{ export *:4 tgt; }}",
     ])
@@ -908,13 +946,13 @@ def instr_types():
     # push the loop-counter stack and load CURLCNTR from LCNTR.
     lcd = FL.f(39, 32, kind="lch")
     lcl = FL.f(31, 24, kind="lcl")
-    mark = "lend=1; ltop=inst_start+3; globalset(REL24, lend); globalset(REL24, lterm); globalset(REL24, ltop);"
-    out.append(f'instr: DO "LCNTR = "^lcv^", DO ("^REL24^") UNTIL LCE" is ({f(47, 40)}=0x0C & {lcd} & {lcl}) ... & REL24 '
+    mark = "lend=1; ltop=inst_start+3; globalset(DOEND, lend); globalset(DOEND, lterm); globalset(DOEND, ltop);"
+    out.append(f'instr: DO "LCNTR = "^lcv^", DO ("^DOEND^") UNTIL LCE" is ({f(47, 40)}=0x0C & {lcd} & {lcl}) ... & DOEND '
                f'[ lcv = ({lcd} << 8) | {lcl}; lterm=15; {mark} ] {{ LCNTR = lcv; pushLoop(); CURLCNTR = LCNTR; }}')
-    out.append(f':DO "LCNTR = "^{ureg38}^", DO ("^REL24^") UNTIL LCE" is ({f(47, 40)}=0x0D & {f(39, 39)}=0 & {ureg38}) ... & REL24 '
+    out.append(f':DO "LCNTR = "^{ureg38}^", DO ("^DOEND^") UNTIL LCE" is ({f(47, 40)}=0x0D & {f(39, 39)}=0 & {ureg38}) ... & DOEND '
                f'[ lterm=15; {mark} ] {{ LCNTR = {ureg38}; pushLoop(); CURLCNTR = LCNTR; }}'.replace(":DO", "instr: DO", 1))
     term = names(37, 33, TERM_NAMES, kind="term")
-    out.append(f'instr: DO "DO ("^REL24^") UNTIL "^{term} is ({f(47, 40)}=0x0E & {term}) ... & REL24 '
+    out.append(f'instr: DO "DO ("^DOEND^") UNTIL "^{term} is ({f(47, 40)}=0x0E & {term}) ... & DOEND '
                f'[ lterm={term}; {mark} ] {{ pushLoop(); CURLCNTR = LCNTR; }}')
     # ---------------- Type 14 DM(addr32) <-> ureg
     a32hi = f(31, 16)

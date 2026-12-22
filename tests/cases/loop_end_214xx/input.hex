@@ -1,0 +1,10 @@
+# Decode only. The same 0x7ffffa field means -6 in do_loop_visa on SHARC+.
+0d04007ffffa   # PC + 0x7ffffa = 0x92fffa
+008000000000   # IDLE
+# Synthetic VISA target in the 48-bit PM range. PM 0x90006 aliases sw:130012.
+0d0400f60000   # LCNTR = R4, DO (PC,-0xa0000) UNTIL LCE
+013e00029220   # R2 = R2 + 1
+013e00029220   # R2 = R2 + 1
+013e00029220   # R2 = R2 + 1
+013e00029330   # R3 = R3 + 1
+008000000000   # IDLE

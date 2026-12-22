@@ -1,0 +1,2 @@
+# label | start | stop | inputs | outputs
+alias | sw:130006 | sw:130015 | R4=2 R2=0 R3=0 | R2 R3
